@@ -25,6 +25,10 @@ class TestTitleCleaning:
         ("Title.HDTV.XviD-LOL", "Title"),
         ("Title.AMZN.WEB-DL.DDP5.1", "Title"),
 
+        # Regression: platform tag as the ENTIRE remaining title (nothing
+        # before it to strip against) must still resolve to empty, not "NF"
+        ("NF.WEB-DL.1080p-AsiaOne-Kyle", ""),
+
         # XviD/DivX as first technical indicator (no quality prefix)
         # Regression test: XviD must work as boundary even without 720p/HDTV before it
         ("Title.XviD-AFG[eztv]", "Title"),
@@ -86,6 +90,14 @@ class TestFullTransformation:
             "[Erai-raws] Cyberpunk - Edgerunners - 01 [1080p][Multiple Subtitle].mkv",
             "Cyberpunk Edgerunners (2022)",
             "Cyberpunk Edgerunners (2022) - S01E01.mkv"
+        ),
+
+        # Regression: platform tag (NF) left as the entire remaining title
+        # after series name + quality stripping must not leak through
+        (
+            "Last.Samurai.Standing.S01E01.NF.WEB-DL.1080p-AsiaOne-Kyle.mkv",
+            "Last Samurai Standing (2025)",
+            "Last Samurai Standing (2025) - S01E01.mkv"  # No title extracted
         ),
     ])
     def test_full_transformation(

@@ -88,6 +88,13 @@ WEB_CODEC_PATTERN = re.compile(
 # Ellipsis placeholder for preservation
 ELLIPSIS_PLACEHOLDER = "THREEDOTSPLACEHOLDER"
 
+# Dotted acronyms (D.O.A., S.H.I.E.L.D.) and decimals (2.0, 5.1) whose dots
+# must survive dot-to-space normalization. Acronyms match with or without a
+# final dot (D.O.A. and D.O.A, as left by boundary cuts)
+ACRONYM_PATTERN = re.compile(r'\b[A-Za-z](?:\.[A-Za-z]\b)+\.?')
+DECIMAL_DOT_PATTERN = re.compile(r'(?<=\d)\.(?=\d)')
+DOT_PLACEHOLDER = '\x00'
+
 
 @dataclass
 class CleanedTitle:
@@ -192,7 +199,8 @@ def clean_title(title: str, series_name: str = "") -> str:
 
     # Normalize spacing and punctuation
     title = re.sub(r'\._\.', ' & ', title)  # dot-underscore-dot = dual-segment separator
-    title = re.sub(r'[._]', ' ', title)
+    title = title.replace('_', ' ')
+    title = _split_dots(title)
     title = re.sub(r'\s+', ' ', title)
     title = title.strip()
     title = title.strip('-').strip()
@@ -201,6 +209,21 @@ def clean_title(title: str, series_name: str = "") -> str:
     title = restore_ellipsis(title)
 
     return title
+
+
+def _split_dots(title: str) -> str:
+    """Convert dot separators to spaces, keeping acronyms and decimals."""
+    def protect_acronym(match: re.Match) -> str:
+        acronym = match.group(0)
+        # A final dot directly followed by a word (S.H.I.E.L.D.Rises) is a separator
+        if acronym.endswith('.') and title[match.end():match.end() + 1].isalnum():
+            return acronym[:-1].replace('.', DOT_PLACEHOLDER) + '.'
+        return acronym.replace('.', DOT_PLACEHOLDER)
+
+    title = ACRONYM_PATTERN.sub(protect_acronym, title)
+    title = DECIMAL_DOT_PATTERN.sub(DOT_PLACEHOLDER, title)
+    title = title.replace('.', ' ')
+    return title.replace(DOT_PLACEHOLDER, '.')
 
 
 def _remove_series_name(title: str, series_name: str) -> str:

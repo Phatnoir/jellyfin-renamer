@@ -421,3 +421,24 @@ class TestProcessDirectory:
         assert all(r.success for r in results)
         codes = {r.new_path.name for r in results}
         assert codes == {"S01E01.mp4", "S01E02.mp4", "S02E01.mp4"}
+
+    def test_already_formatted_files_are_idempotent(self, tmp_path):
+        """Re-running on already-renamed files must propose no changes."""
+        show_dir = tmp_path / "Timecop (1997)"
+        show_dir.mkdir()
+        names = [
+            "Timecop - S01E01 - Pilot.mkv",
+            "Timecop - S01E08 - D.O.A..mkv",
+            "Timecop - S01E09 - The Future, Jack, the Future.mkv",
+            "Timecop - S01E10 - Version 2.0.mkv",
+            "Timecop - S01E11 - Wait for It....mkv",
+        ]
+        for name in names:
+            (show_dir / name).touch()
+
+        options = RenameOptions(dry_run=True)
+        results = process_directory(show_dir, options)
+
+        assert len(results) == len(names)
+        for r in results:
+            assert r.message == "Already correct", f"{r.old_path.name} -> {r.new_path.name}"

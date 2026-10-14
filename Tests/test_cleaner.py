@@ -194,3 +194,51 @@ class TestEdgeCases:
         result = clean_title("Episode.Title.(Part.1).720p")
         print(f'"Episode.Title.(Part.1).720p" -> "{result}"')
         assert "Part 1" in result or "Part.1" in result
+
+
+class TestDotSemantics:
+    """
+    Regression: dots are word separators, except inside dotted acronyms and
+    decimals. Treating every dot as a separator turned an already-correct
+    "Timecop - S01E08 - D.O.A..mkv" into "D O A".
+    """
+
+    @pytest.mark.parametrize("input_filename,series_name,expected_title", [
+        # Acronyms keep their dots in human-formatted names
+        ("Timecop - S01E08 - D.O.A..mkv", "Timecop (1997)", "D.O.A."),
+        ("Timecop - S01E09 - The Future, Jack, the Future.mkv", "Timecop (1997)", "The Future, Jack, the Future"),
+
+        # Scene-style: dots are separators
+        ("Breaking.Bad.S01E01.Pilot.720p.WEB-DL.x264-GROUP.mkv", "Breaking Bad (2008)", "Pilot"),
+        ("Doctor.Who.2005.S05E04.Time.Of.The.Angels.HDTV.XviD-FoV.avi", "Doctor Who (2005)", "Time Of The Angels"),
+
+        # Scene-style, but acronyms and decimals keep their dots
+        # (the boundary cut at ".720p" consumes the acronym's final dot)
+        ("Timecop.1997.S01E08.D.O.A.720p.WEB.x264-GRP.mkv", "Timecop (1997)", "D.O.A"),
+        ("Show.S01E01.Version.2.0.1080p.mkv", "Show", "Version 2.0"),
+
+        # Mixed spaces and dot separators: dots between words are still separators
+        ("Show - S01E01 - Episode.Title.mkv", "Show", "Episode Title"),
+        ("Show.Name S01E01 Episode.Title.720p.mkv", "Show Name", "Episode Title"),
+
+        # Leftover dot from tag removal is dropped; a real ellipsis is not
+        ("Show - S01E01 - Pilot.PROPER.mkv", "Show", "Pilot"),
+        ("Show - S01E02 - Wait for It....mkv", "Show", "Wait for It..."),
+    ])
+    def test_episode_title(self, input_filename: str, series_name: str, expected_title: str):
+        episode_info = get_season_episode(input_filename)
+        assert episode_info is not None
+
+        result = get_episode_title(input_filename, episode_info, series_name)
+        print(f'"{input_filename}" -> "{result}" (expected: "{expected_title}")')
+        assert result == expected_title
+
+    @pytest.mark.parametrize("input_title,expected_title", [
+        ("Agents.of.S.H.I.E.L.D.", "Agents of S.H.I.E.L.D."),
+        ("S.H.I.E.L.D.Rises", "S.H.I.E.L.D Rises"),
+        ("I.Am.A.Dalek", "I Am A Dalek"),
+    ])
+    def test_clean_title(self, input_title: str, expected_title: str):
+        result = clean_title(input_title)
+        print(f'"{input_title}" -> "{result}" (expected: "{expected_title}")')
+        assert result == expected_title

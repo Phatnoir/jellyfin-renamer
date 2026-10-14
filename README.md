@@ -274,6 +274,7 @@ done
 ### Known Limitations
 - Multi-episode files like `S01E01-E02` are treated as the first episode (`S01E01`)
 - Specials may map as Season 00 depending on folder layout—ensure Specials folders are recognized or use `--series` override
+- Titles with consecutive single-letter words (e.g. `Plan.B.A.Team`) are read as an acronym (`Plan B.A Team`)
 
 ---
 

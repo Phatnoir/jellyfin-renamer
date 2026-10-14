@@ -74,6 +74,11 @@
 - Confirmed via `test_collision_with_force_overwrites` in `Tests/test_operations.py`, which fails on Windows and passes on POSIX
 - Fix: use `os.replace()` instead of `.rename()` when overwriting (documented atomic-overwrite behavior on both platforms), or explicitly `os.remove(new_path)` before the rename
 
+### Dot Semantics Edge Cases
+- `clean_title()` turns dots into spaces, except inside dotted acronyms (`D.O.A.`, `S.H.I.E.L.D.`) and decimals (`2.0`)
+- **Abbreviations lose their dot:** `Mr. Smith` comes out as `Mr Smith`, so an already-correct `Show - S01E01 - Mr. Smith.mkv` is proposed for rename
+- **Consecutive single-letter words:** `Plan.B.A.Team` matches the acronym pattern and comes out as `Plan B.A Team` instead of `Plan B A Team`; a fix would need a smarter acronym heuristic (e.g. require all-caps letters)
+
 ### Release Group Detection Gap
 - Current `RELEASE_GROUP_PATTERN` only matches ALL-CAPS or digit-containing groups
 - Mixed-case release tags (e.g. `Ehhhh`) slip through and can become the extracted episode title

@@ -92,7 +92,9 @@ ELLIPSIS_PLACEHOLDER = "THREEDOTSPLACEHOLDER"
 # must survive dot-to-space normalization. Acronyms match with or without a
 # final dot (D.O.A. and D.O.A, as left by boundary cuts)
 ACRONYM_PATTERN = re.compile(r'\b[A-Za-z](?:\.[A-Za-z]\b)+\.?')
+TRAILING_ACRONYM_PATTERN = re.compile(r'(?:\b[A-Za-z]\.){2,}$')
 DECIMAL_DOT_PATTERN = re.compile(r'(?<=\d)\.(?=\d)')
+PUNCTUATION_DOT_PATTERN = re.compile(r'\.(?=\s)')
 DOT_PLACEHOLDER = '\x00'
 
 
@@ -205,6 +207,11 @@ def clean_title(title: str, series_name: str = "") -> str:
     title = title.strip()
     title = title.strip('-').strip()
 
+    # Strip a dot stranded by metadata removal (Pilot. PROPER -> Pilot.),
+    # but keep the final dot of a trailing acronym (D.O.A.)
+    if not TRAILING_ACRONYM_PATTERN.search(title):
+        title = title.rstrip('.').rstrip()
+
     # Restore ellipsis
     title = restore_ellipsis(title)
 
@@ -222,6 +229,8 @@ def _split_dots(title: str) -> str:
 
     title = ACRONYM_PATTERN.sub(protect_acronym, title)
     title = DECIMAL_DOT_PATTERN.sub(DOT_PLACEHOLDER, title)
+    # A dot followed by a space is punctuation (Mr. Smith, St. Louis), never a separator
+    title = PUNCTUATION_DOT_PATTERN.sub(DOT_PLACEHOLDER, title)
     title = title.replace('.', ' ')
     return title.replace(DOT_PLACEHOLDER, '.')
 

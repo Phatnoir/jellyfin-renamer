@@ -428,6 +428,7 @@ class TestProcessDirectory:
         show_dir.mkdir()
         names = [
             "Timecop - S01E01 - Pilot.mkv",
+            "Timecop - S01E02 - Mr. Smith Goes to Washington.mkv",
             "Timecop - S01E08 - D.O.A..mkv",
             "Timecop - S01E09 - The Future, Jack, the Future.mkv",
             "Timecop - S01E10 - Version 2.0.mkv",

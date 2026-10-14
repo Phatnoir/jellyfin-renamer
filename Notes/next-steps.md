@@ -75,8 +75,8 @@
 - Fix: use `os.replace()` instead of `.rename()` when overwriting (documented atomic-overwrite behavior on both platforms), or explicitly `os.remove(new_path)` before the rename
 
 ### Dot Semantics Edge Cases
-- `clean_title()` turns dots into spaces, except inside dotted acronyms (`D.O.A.`, `S.H.I.E.L.D.`) and decimals (`2.0`)
-- **Abbreviations lose their dot:** `Mr. Smith` comes out as `Mr Smith`, so an already-correct `Show - S01E01 - Mr. Smith.mkv` is proposed for rename
+- `clean_title()` turns dots into spaces, except inside dotted acronyms (`D.O.A.`, `S.H.I.E.L.D.`), decimals (`2.0`), and a dot followed by a space (`Mr. Smith`, `St. Louis`)
+- **Abbreviation with no following space:** a title ending in one (`Calling Dr.`) or glued to the next word (`Mr.Robot`) loses the dot
 - **Consecutive single-letter words:** `Plan.B.A.Team` matches the acronym pattern and comes out as `Plan B.A Team` instead of `Plan B A Team`; a fix would need a smarter acronym heuristic (e.g. require all-caps letters)
 
 ### Release Group Detection Gap

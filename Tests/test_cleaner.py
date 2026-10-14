@@ -221,8 +221,15 @@ class TestDotSemantics:
         ("Show - S01E01 - Episode.Title.mkv", "Show", "Episode Title"),
         ("Show.Name S01E01 Episode.Title.720p.mkv", "Show Name", "Episode Title"),
 
+        # A dot followed by a space is punctuation, not a separator
+        ("Show - S01E03 - Mr. Smith Goes to Washington.mkv", "Show", "Mr. Smith Goes to Washington"),
+        ("Show - S01E04 - St. Louis Blues, Pt. 2.mkv", "Show", "St. Louis Blues, Pt. 2"),
+        ("Show.S01E06.Mr.Robot.720p.mkv", "Show", "Mr Robot"),
+
         # Leftover dot from tag removal is dropped; a real ellipsis is not
         ("Show - S01E01 - Pilot.PROPER.mkv", "Show", "Pilot"),
+        ("Show - S01E01 - Pilot. PROPER.mkv", "Show", "Pilot"),
+        ("Show - S01E01 - Title. [Group].mkv", "Show", "Title"),
         ("Show - S01E02 - Wait for It....mkv", "Show", "Wait for It..."),
     ])
     def test_episode_title(self, input_filename: str, series_name: str, expected_title: str):

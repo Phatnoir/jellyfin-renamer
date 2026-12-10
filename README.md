@@ -27,6 +27,8 @@ This tool automates that transformation, handling codec tags, quality indicators
 
 ```bash
 # Install from source
+git clone https://github.com/Phatnoir/jellyfin-renamer.git
+cd jellyfin-renamer
 pip install .
 
 # Or install in development mode

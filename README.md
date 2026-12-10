@@ -5,6 +5,14 @@ A smart, cross-platform Python tool that renames TV show files so they work perf
 > ⚠️ **Disclaimer**
 > This tool is under active development. Always use `--dry-run` first and test on backups or small batches. Pull requests, feedback, and issues are welcome!
 
+## What's New in 2.1.0
+
+- **`--exclude FOLDER`**: skip subfolders such as `Extras` or `Featurettes` (see [Skip Folders Inside a Show](#skip-folders-inside-a-show))
+- **`Show 1 - Title` filenames** are now recognized (e.g. `Light Shop 1 - Strangers.mkv` → `Light Shop - S01E01 - Strangers.mkv`)
+- **Fixed:** `--force` now overwrites correctly on Windows
+- **Fixed:** redirecting output to a file (`rename ... > log.txt`) no longer crashes on Windows
+- **Fixed:** dots in titles are kept where they belong: acronyms (`D.O.A.`), decimals (`2.0`) and abbreviations (`Mr. Smith`, `St. Louis`)
+
 ---
 
 ## The Problem
@@ -67,6 +75,8 @@ The tool automatically:
 - **Recognizes episode patterns**:
   - Standard TV: `S01E01`, `S01 E01`, `1x01`, `01x01`
   - Anime/Fansub: `[Group] Show - 01 [Quality]`, `Show - 01 [Metadata]`
+  - Numbered with a title: `Show 1 - Title` (assumed Season 1)
+  - Leading episode number: `01. Show-S1`
 - **Extracts episode titles** using boundary detection to separate real titles from technical metadata
 - **Cleans filenames** by removing:
   - Quality indicators (720p, 1080p, 4K, etc.)
@@ -243,6 +253,7 @@ rename --exclude Extras --exclude Featurettes --dry-run "/path/to/show"
 - **Validation**: Checks file existence and prevents accidental overwrites
 - **Dry-run**: Preview all changes before applying them
 - **Collision handling**: If target file exists, the tool skips it unless `--force` is used
+- **Folder exclusion**: `--exclude` keeps the tool out of folders you don't want touched
 - **Permission handling**: Automatically fixes read-only files when possible
 - **No double-processing**: Companion files renamed once, not twice
 - **Graceful errors**: Detailed messages if something goes wrong
@@ -294,6 +305,7 @@ rename --exclude Extras --exclude Featurettes --dry-run "/path/to/show"
 - Multi-episode files like `S01E01-E02` are treated as the first episode (`S01E01`)
 - Specials may map as Season 00 depending on folder layout—ensure Specials folders are recognized or use `--series` override
 - Titles with consecutive single-letter words (e.g. `Plan.B.A.Team`) are read as an acronym (`Plan B.A Team`)
+- `Show 1 - Title` files are always treated as Season 1. A stray movie named like `Movie Part 2 - Subtitle.mkv` in a show folder would be renamed as an episode, so check the dry run
 
 ---
 
@@ -346,6 +358,11 @@ The tool works without these but will skip metadata cleanup.
 Thanks to the following people who have contributed to this project:
 
 - **[@matthiasbeyer](https://github.com/matthiasbeyer)** - Added shellcheck CI workflow for the original Bash implementation
+
+### AI Assistance
+
+- **ChatGPT (OpenAI)** - Helped write this README and shaped the project's overall direction
+- **Claude (Anthropic)** - Coding helper: implementation, fixes, and tests
 
 ---
 

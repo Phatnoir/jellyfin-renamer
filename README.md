@@ -121,6 +121,7 @@ The tool uses your folder name as the series name. Organize each show into its o
 | `--format FORMAT` | Choose output filename format (see formats below) |
 | `--anime` | Enable anime/fansub mode (prioritizes `- 01 [Quality]` patterns) |
 | `--deep-clean` | Clean internal MKV/MP4 metadata and rename companion files |
+| `--exclude FOLDER` | Skip any subfolder with this name, at any depth (case-insensitive). Repeat for more: `--exclude Extras --exclude Featurettes` |
 | `--verbose` | Show detailed debugging information |
 | `--force` | Overwrite existing files if destination already exists |
 | `--version` | Show version number |
@@ -214,6 +215,22 @@ rename --series "My Little Pony Friendship Is Magic" --dry-run "/path/to/mlp"
 for show in "/path/to/TV Shows"/*; do
     rename --dry-run "$show"
 done
+```
+
+To skip whole shows in the loop, list them in the `case` line:
+```bash
+for show in "/path/to/TV Shows"/*; do
+    case "$(basename "$show")" in
+        "Show A (2010)"|"Show B (2015)") continue ;;
+    esac
+    rename --dry-run "$show"
+done
+```
+
+### Skip Folders Inside a Show
+`--exclude` skips matching subfolders, such as extras or a season you want to handle by hand:
+```bash
+rename --exclude Extras --exclude Featurettes --dry-run "/path/to/show"
 ```
 
 ---

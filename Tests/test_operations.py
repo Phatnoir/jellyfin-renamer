@@ -18,6 +18,8 @@ from renamer.operations import (
     RenameOptions,
     RenameSession,
     build_filename,
+    find_video_files,
+    is_excluded,
     process_directory,
     process_video_file,
     rename_companions,
@@ -443,3 +445,57 @@ class TestProcessDirectory:
         assert len(results) == len(names)
         for r in results:
             assert r.message == "Already correct", f"{r.old_path.name} -> {r.new_path.name}"
+
+
+class TestExcludeFolders:
+    """--exclude: skip named subfolders anywhere under the base path."""
+
+    def test_folder_name_matches_at_any_depth(self, tmp_path):
+        assert is_excluded(tmp_path / "Extras" / "a.mkv", tmp_path, ["Extras"])
+        assert is_excluded(tmp_path / "Season 1" / "Extras" / "a.mkv", tmp_path, ["Extras"])
+
+    def test_match_ignores_case(self, tmp_path):
+        assert is_excluded(tmp_path / "EXTRAS" / "a.mkv", tmp_path, ["extras"])
+
+    def test_partial_names_do_not_match(self, tmp_path):
+        assert not is_excluded(tmp_path / "Extras Vol 2" / "a.mkv", tmp_path, ["Extras"])
+        assert not is_excluded(tmp_path / "Season 10" / "a.mkv", tmp_path, ["Season 1"])
+
+    def test_file_name_itself_is_not_matched(self, tmp_path):
+        assert not is_excluded(tmp_path / "Extras", tmp_path, ["Extras"])
+
+    def test_base_path_name_is_not_matched(self, tmp_path):
+        base = tmp_path / "Extras"
+        assert not is_excluded(base / "a.mkv", base, ["Extras"])
+
+    def test_no_exclusions_excludes_nothing(self, tmp_path):
+        assert not is_excluded(tmp_path / "Extras" / "a.mkv", tmp_path, [])
+
+    def test_find_video_files_skips_excluded_folders(self, tmp_path):
+        (tmp_path / "Season 1").mkdir()
+        (tmp_path / "Season 1" / "Show - S01E01.mkv").touch()
+        (tmp_path / "Extras").mkdir()
+        (tmp_path / "Extras" / "Behind the Scenes.mkv").touch()
+        (tmp_path / "Featurettes").mkdir()
+        (tmp_path / "Featurettes" / "Bloopers.mkv").touch()
+
+        files = find_video_files(tmp_path, ["extras", "Featurettes"])
+
+        assert [f.name for f in files] == ["Show - S01E01.mkv"]
+
+    def test_process_directory_leaves_excluded_files_untouched(self, tmp_path):
+        show_dir = tmp_path / "Test Show (2009)"
+        show_dir.mkdir()
+        (show_dir / "01. Show-S1.mp4").touch()
+        extras = show_dir / "Extras"
+        extras.mkdir()
+        (extras / "02. Show-S1.mp4").touch()
+
+        options = RenameOptions(
+            dry_run=False, output_format=OutputFormat.SXXEXX, exclude=["Extras"]
+        )
+        results = process_directory(show_dir, options)
+
+        assert len(results) == 1
+        assert results[0].old_path.name == "01. Show-S1.mp4"
+        assert (extras / "02. Show-S1.mp4").exists()

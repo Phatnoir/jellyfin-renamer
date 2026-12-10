@@ -11,7 +11,7 @@ import os
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterable
 
 from .parser import EpisodeInfo, detect_series_name, detect_series_name_no_year, get_season_episode
 from .cleaner import clean_title, validate_episode_title
@@ -68,6 +68,7 @@ class RenameOptions:
     deep_clean: bool = False
     output_format: str = OutputFormat.SHOW_SXXEXX_TITLE
     series_name: str | None = None
+    exclude: list[str] = field(default_factory=list)  # Folder names to skip
 
     # Callbacks for output (allows CLI to hook in)
     on_status: Callable[[str, str], None] | None = None  # (color, message)
@@ -397,22 +398,38 @@ def _episode_sort_key(path: Path) -> tuple:
     return (str(path.parent).lower(), 999, 999, path.name.lower())
 
 
-def find_video_files(base_path: Path) -> list[Path]:
-    """Find all video files in directory tree."""
-    files = []
-    for ext in VIDEO_EXTENSIONS:
-        files.extend(base_path.rglob(f"*{ext}"))
-        files.extend(base_path.rglob(f"*{ext.upper()}"))
-    return sorted(set(files), key=_episode_sort_key)
+def is_excluded(path: Path, base_path: Path, exclude: Iterable[str]) -> bool:
+    """
+    True if any folder between base_path and the file matches an excluded name.
+
+    Matches whole folder names, case-insensitively, at any depth: excluding
+    "Extras" skips both "Extras/" and "Season 1/Extras/". The file's own
+    name is never matched.
+    """
+    excluded = {name.casefold() for name in exclude}
+    if not excluded:
+        return False
+    folders = path.relative_to(base_path).parts[:-1]
+    return any(folder.casefold() in excluded for folder in folders)
 
 
-def find_subtitle_files(base_path: Path) -> list[Path]:
-    """Find all subtitle files in directory tree."""
+def _find_files(base_path: Path, extensions, exclude: Iterable[str]) -> list[Path]:
     files = []
-    for ext in SUBTITLE_EXTENSIONS:
+    for ext in extensions:
         files.extend(base_path.rglob(f"*{ext}"))
         files.extend(base_path.rglob(f"*{ext.upper()}"))
-    return sorted(set(files), key=_episode_sort_key)
+    files = [f for f in set(files) if not is_excluded(f, base_path, exclude)]
+    return sorted(files, key=_episode_sort_key)
+
+
+def find_video_files(base_path: Path, exclude: Iterable[str] = ()) -> list[Path]:
+    """Find all video files in directory tree, skipping excluded folders."""
+    return _find_files(base_path, VIDEO_EXTENSIONS, exclude)
+
+
+def find_subtitle_files(base_path: Path, exclude: Iterable[str] = ()) -> list[Path]:
+    """Find all subtitle files in directory tree, skipping excluded folders."""
+    return _find_files(base_path, SUBTITLE_EXTENSIONS, exclude)
 
 
 def process_video_file(
@@ -539,7 +556,7 @@ def process_directory(
     session = RenameSession(base_path=base_path, options=options)
 
     # Find and process video files
-    video_files = find_video_files(base_path)
+    video_files = find_video_files(base_path, options.exclude)
 
     for file_path in video_files:
         result = process_video_file(file_path, session)

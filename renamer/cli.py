@@ -76,6 +76,7 @@ Examples:
   %(prog)s --format "Show (Year) - SxxExx - Title" --dry-run .
   %(prog)s --anime --dry-run /path/to/anime/show
   %(prog)s --anime --format "Show - SxxExx" --dry-run .
+  %(prog)s --exclude Extras --exclude Featurettes --dry-run .
 
 Supported Episode Patterns:
   Standard TV Shows:    S01E01, S1E1, 1x01, 01x01, E01, E001
@@ -131,6 +132,15 @@ Supported Episode Patterns:
         default=OutputFormat.SHOW_SXXEXX_TITLE,
         choices=OutputFormat.all_formats(),
         help=f"Output format (default: '{OutputFormat.SHOW_SXXEXX_TITLE}')",
+    )
+
+    parser.add_argument(
+        "--exclude",
+        metavar="FOLDER",
+        action="append",
+        default=[],
+        help="Skip any subfolder with this name, at any depth (case-insensitive). "
+             "Repeat to skip several: --exclude Extras --exclude \"Season 3\"",
     )
 
     parser.add_argument(
@@ -238,6 +248,7 @@ def main(argv: list[str] | None = None) -> int:
         deep_clean=args.deep_clean,
         output_format=output_format,
         series_name=args.series,
+        exclude=args.exclude,
         on_verbose=verbose_callback,
         on_result=result_callback,
     )
@@ -249,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.series:
         print_status(Colors.BLUE, f"Series name: {args.series}")
+    if args.exclude:
+        print_status(Colors.BLUE, f"Excluding folders: {', '.join(args.exclude)}")
     if args.dry_run:
         print_status(Colors.YELLOW, "DRY RUN MODE - No changes will be made")
     if args.verbose:
@@ -270,8 +283,8 @@ def main(argv: list[str] | None = None) -> int:
     results = process_directory(base_path, options)
 
     # Summary
-    video_count = len(find_video_files(base_path))
-    subtitle_count = len(find_subtitle_files(base_path))
+    video_count = len(find_video_files(base_path, args.exclude))
+    subtitle_count = len(find_subtitle_files(base_path, args.exclude))
 
     print()
     print_status(Colors.BLUE, "=== Summary ===")

@@ -170,9 +170,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = create_parser()
     args = parser.parse_args(argv)
 
-    # Disable colors if not a TTY
+    # Not a TTY (piped or redirected to a file)
     if not sys.stdout.isatty():
         Colors.disable()
+        # Windows encodes redirected output as cp1252, which has no "→" and
+        # would crash on the first rename line. Write UTF-8 instead.
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
 
     # Validate path
     base_path = Path(args.path).resolve()

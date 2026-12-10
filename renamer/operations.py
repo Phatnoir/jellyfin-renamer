@@ -260,6 +260,10 @@ def safe_rename(
             tmp_path = new_path.with_suffix(new_path.suffix + ".__tmp__")
             old_path.rename(tmp_path)
             tmp_path.rename(new_path)
+        elif force:
+            # Path.rename refuses an existing target on Windows; replace
+            # overwrites atomically on every platform.
+            old_path.replace(new_path)
         else:
             old_path.rename(new_path)
 

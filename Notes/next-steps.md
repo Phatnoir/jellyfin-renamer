@@ -16,6 +16,10 @@
 - Automated Python testing infrastructure
 - Enhanced verbose logging for debugging
 
+### `--force` Overwrite Fixed on Windows ✅
+- `safe_rename()` used `Path.rename()` for overwrites, which raises `FileExistsError` on Windows (it only overwrote on POSIX by accident)
+- With `force=True` it now calls `Path.replace()`, which overwrites atomically on every platform; `test_collision_with_force_overwrites` passes on Windows
+
 ### Leading-Number-With-Season Pattern ✅
 - Added `PATTERN_LEADING_NUMBER_WITH_SEASON` to `parser.py` for filenames like `01. HORRIBLE_HISTORIES-S1.mp4`
 - Leading number is the episode, trailing `-S#` or `_S#` tag is the season
@@ -66,13 +70,6 @@
 - **Minimum fix:** call `session.options.on_result(comp_result)` for failed companion results inside `process_video_file` so CLI output and callers see the failure
 - Whether companion results belong in `session.results` / the `process_directory` return value is a separate API decision, but silent failures should not be the default
 - The existing `test_companion_collision_without_force_preserves_existing` test confirms the low-level collision behaviour; a batch-level test asserting that a companion failure appears in output or results does not yet exist
-
-### `--force` Overwrite Silently Broken on Windows
-- `safe_rename()` in `operations.py` overwrites an existing destination via `old_path.rename(new_path)` — same call used for the non-collision case, with nothing force-specific happening for the overwrite itself
-- `Path.rename()` wraps `os.rename()`, which silently overwrites the destination on POSIX but raises `FileExistsError` on Windows (`MoveFileExW` without `MOVEFILE_REPLACE_EXISTING`)
-- Net effect: `force=True` works on Linux/macOS by accident of platform semantics, but on Windows the rename fails and `safe_rename()` returns `success=False`
-- Confirmed via `test_collision_with_force_overwrites` in `Tests/test_operations.py`, which fails on Windows and passes on POSIX
-- Fix: use `os.replace()` instead of `.rename()` when overwriting (documented atomic-overwrite behavior on both platforms), or explicitly `os.remove(new_path)` before the rename
 
 ### Dot Semantics Edge Cases
 - `clean_title()` turns dots into spaces, except inside dotted acronyms (`D.O.A.`, `S.H.I.E.L.D.`), decimals (`2.0`), and a dot followed by a space (`Mr. Smith`, `St. Louis`)

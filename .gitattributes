@@ -1,2 +1,5 @@
 # Exclude archive directory from GitHub release downloads and git archive
 archive/ export-ignore
+
+# Normalize line endings: LF in the repo and on checkout
+* text=auto eol=lf

@@ -240,6 +240,33 @@ class TestDotSemantics:
         print(f'"{input_filename}" -> "{result}" (expected: "{expected_title}")')
         assert result == expected_title
 
+
+class TestShortenedSeriesNameIsNotATitle:
+    """
+    Guards the "title contained in the series name" check in
+    validate_episode_title. When a filename uses a shortened show name
+    ("Office" for "The Office"), series stripping misses it and the leftover
+    looks like a title. The check rejects it; without it these files would be
+    named "The Office - S02E03 - Office.mkv". Removing the check broke none of
+    the other tests, so these cases are the only thing pinning it.
+    """
+
+    @pytest.mark.parametrize("input_filename,series_name,expected_title", [
+        # Shortened series name with no episode title: no title, not a fragment
+        ("Office.S02E03.mkv", "The Office (2005)", ""),
+        ("Agents.of.SHIELD.S01E01.mkv", "Marvel's Agents of S.H.I.E.L.D. (2013)", ""),
+
+        # Control: a real title after the full series name still survives
+        ("Doctor.Who.S01E01.Rose.mkv", "Doctor Who (2005)", "Rose"),
+    ])
+    def test_episode_title(self, input_filename: str, series_name: str, expected_title: str):
+        episode_info = get_season_episode(input_filename)
+        assert episode_info is not None
+
+        result = get_episode_title(input_filename, episode_info, series_name)
+        print(f'"{input_filename}" -> "{result}" (expected: "{expected_title}")')
+        assert result == expected_title
+
     @pytest.mark.parametrize("input_title,expected_title", [
         ("Agents.of.S.H.I.E.L.D.", "Agents of S.H.I.E.L.D."),
         ("S.H.I.E.L.D.Rises", "S.H.I.E.L.D Rises"),

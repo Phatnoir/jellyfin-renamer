@@ -4,6 +4,8 @@ Tests for title cleaning and full filename transformation.
 These tests verify the complete pipeline: messy filename -> clean output.
 """
 
+import json
+
 import pytest
 from renamer.cleaner import clean_title
 from renamer.parser import get_season_episode, EpisodeInfo
@@ -138,6 +140,21 @@ class TestFullTransformation:
         print(f"  expected: {expected_output}")
 
         assert result == expected_output
+
+
+_NUMBER_DASH_CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "filenames.json").read_text(encoding="utf-8")
+)["episode_patterns"]["number_dash_title"]
+
+
+class TestNumberDashTitleExtraction:
+    """Titles from "Show 1 - Title.mkv" names: the show + number prefix is dropped."""
+
+    @pytest.mark.parametrize("case", _NUMBER_DASH_CASES, ids=[c["input"] for c in _NUMBER_DASH_CASES])
+    def test_title(self, case: dict):
+        info = get_season_episode(case["input"])
+        assert info is not None
+        assert get_episode_title(case["input"], info, case["series"], set()) == case["expected_title"]
 
 
 class TestDefaultFormat:

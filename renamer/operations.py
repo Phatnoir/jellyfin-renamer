@@ -9,11 +9,17 @@ from __future__ import annotations
 
 import os
 import shutil
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Iterable
 
-from .parser import EpisodeInfo, detect_series_name, detect_series_name_no_year, get_season_episode
+from .parser import (
+    PATTERN_NUMBER_DASH_TITLE,
+    EpisodeInfo,
+    detect_series_name,
+    detect_series_name_no_year,
+    get_season_episode,
+)
 from .cleaner import clean_title, validate_episode_title
 
 
@@ -358,6 +364,11 @@ def get_episode_title(
     # Remove extension
     title = Path(filename).stem
 
+    # "Show 1 - Title": drop everything through the dash. Only done when that
+    # pattern is what matched, so a title like "Title 2 - Part" elsewhere is safe.
+    if episode_info.source == "number_dash":
+        title = PATTERN_NUMBER_DASH_TITLE.sub('', title, count=1)
+
     # Remove episode pattern from title
     # S01E01 pattern
     title = re.sub(r'[Ss]\d{1,2}[\s_.-]*[Ee]\d{1,3}[\s_.-]*', '', title)
@@ -378,6 +389,7 @@ def get_episode_title(
         episode_info.season,
         episode_info.episode,
         seen_titles,
+        title_is_explicit=episode_info.source == "number_dash",
     )
 
     return title
@@ -469,17 +481,13 @@ def process_video_file(
 
     # Detect dual-episode via ._. separator before any cleaning
     if '._.' in filename:
-        episode_info = EpisodeInfo(
-            season=episode_info.season,
-            episode=episode_info.episode,
-            second_episode=episode_info.episode + 1,
-        )
+        episode_info = replace(episode_info, second_episode=episode_info.episode + 1)
 
     verbose(f"Extracted season/episode: {episode_info.format_code()}")
 
     # Handle Specials folder - override season to 00
     if file_path.parent.name.lower() in ('specials', 'special'):
-        episode_info = EpisodeInfo(season=0, episode=episode_info.episode)
+        episode_info = replace(episode_info, season=0)
         verbose(f"Specials folder detected, using Season 00")
 
     # Get episode title

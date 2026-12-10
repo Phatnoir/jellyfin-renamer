@@ -51,10 +51,18 @@
       {"input": "03. Horrible Histories-S3.mp4", "season": 3, "episode": 3, "_note": "mixed case and dash"}
     ],
 
+    "number_dash_title": [
+      {"input": "Light Shop 1 - Strangers.mkv", "season": 1, "episode": 1, "series": "Light Shop (2024)", "expected_title": "Strangers"},
+      {"input": "Light Shop 6 - Three-Day Funeral.mkv", "season": 1, "episode": 6, "series": "Light Shop (2024)", "expected_title": "Three-Day Funeral", "_note": "hyphen inside title is kept"},
+      {"input": "Light Shop 8 - Light.mkv", "season": 1, "episode": 8, "series": "Light Shop (2024)", "expected_title": "Light", "_note": "title is a word of the series name; kept because the dash marks it as the title"},
+      {"input": "3 Body Problem 12 - Title.mkv", "season": 1, "episode": 12, "series": "3 Body Problem (2024)", "expected_title": "Title", "_note": "show name starts with a digit"}
+    ],
+
     "no_match": [
       {"input": "random_file.mkv", "season": null, "episode": null},
       {"input": "movie.2020.1080p.mkv", "season": null, "episode": null},
-      {"input": "some.documentary.mkv", "season": null, "episode": null}
+      {"input": "some.documentary.mkv", "season": null, "episode": null},
+      {"input": "Show 2024 - Title.mkv", "season": null, "episode": null, "_note": "4-digit year before dash is not an episode number"}
     ]
   },
 

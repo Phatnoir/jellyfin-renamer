@@ -11,7 +11,7 @@ from filenames. These patterns have been carefully tuned to handle:
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -21,6 +21,9 @@ class EpisodeInfo:
     season: int
     episode: int
     second_episode: int | None = None
+    # Which pattern produced this match (e.g. "number_dash"). Excluded from
+    # equality so callers comparing season/episode are unaffected.
+    source: str | None = field(default=None, compare=False)
 
     def format_code(self) -> str:
         """Format as S01E01 or S01E01-E02 style code."""
@@ -77,6 +80,18 @@ PATTERN_LEADING_NUMBER_WITH_SEASON = re.compile(
     r'^(\d{1,3})\.\s*.*[-_][Ss](\d{1,2})(?![Ee]?\d)'
 )
 
+# Bare-number-before-dash pattern: "Light Shop 1 - Strangers.mkv"
+# Structure:
+#   ^.+?\s+         show name, then whitespace
+#   (\d{1,3})       1-3 digit EPISODE number (4 digits excluded, so years
+#                   like "Show 2024 - Title" don't match)
+#   \s+-\s+         spaced dash separator
+#   (?=\S)          a title must follow
+# Lowest priority: only used when nothing more specific matched.
+PATTERN_NUMBER_DASH_TITLE = re.compile(
+    r'^.+?\s+(\d{1,3})\s+-\s+(?=\S)'
+)
+
 
 def get_season_episode(filename: str, anime_mode: bool = False) -> EpisodeInfo | None:
     """
@@ -95,6 +110,7 @@ def get_season_episode(filename: str, anime_mode: bool = False) -> EpisodeInfo |
         3. Standard SxxExx
         4. NxNN format
         5. E## format
+        6. Number-dash-title (Show 1 - Title)
 
     Pattern priority (anime_mode=False):
         1. Leading-number-with-season (01. Show-S1)
@@ -102,6 +118,7 @@ def get_season_episode(filename: str, anime_mode: bool = False) -> EpisodeInfo |
         3. NxNN format
         4. E## format
         5. Anime pattern (fallback)
+        6. Number-dash-title (Show 1 - Title)
     """
     season: int | None = None
     episode: int | None = None
@@ -156,6 +173,11 @@ def get_season_episode(filename: str, anime_mode: bool = False) -> EpisodeInfo |
             season = 1
             episode = int(match.group(1))
             return EpisodeInfo(season=season, episode=episode)
+
+    # Last resort: "Show 1 - Title" (no season marker, single season)
+    match = PATTERN_NUMBER_DASH_TITLE.match(filename)
+    if match:
+        return EpisodeInfo(season=1, episode=int(match.group(1)), source="number_dash")
 
     return None
 

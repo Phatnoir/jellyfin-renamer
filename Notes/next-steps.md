@@ -20,6 +20,19 @@
 - `safe_rename()` used `Path.rename()` for overwrites, which raises `FileExistsError` on Windows (it only overwrote on POSIX by accident)
 - With `force=True` it now calls `Path.replace()`, which overwrites atomically on every platform; `test_collision_with_force_overwrites` passes on Windows
 
+### Number-Dash-Title Pattern ✅
+- **Bug:** `Light Shop (2024)` files named `Light Shop 1 - Strangers.mkv` all failed with "Could not extract episode info". No pattern recognized a bare number *before* a spaced dash (the anime pattern only handles the dash *before* the number: `Show - 01 [1080p]`)
+- Added `PATTERN_NUMBER_DASH_TITLE` (`^.+?\s+(\d{1,3})\s+-\s+(?=\S)`) to `parser.py` as the **last-resort** pattern, defaulting to season 1
+  - Runs after every other pattern, so `Show 2x15 - Title` still takes its season from NxNN
+  - `\d{1,3}` keeps 4-digit years (`Show 2024 - Title`) from matching
+- Added `source: str | None` to `EpisodeInfo` (`compare=False`, so equality is unchanged); this pattern sets it to `"number_dash"`
+- `get_episode_title` strips the `Show N - ` prefix only when `source == "number_dash"`. Stripping it unconditionally would cut titles like `Title 2 - Part` under other patterns
+- `process_video_file` now rebuilds `EpisodeInfo` with `dataclasses.replace` for the dual-episode and Specials overrides so `source` survives (before, both built fresh `EpisodeInfo`s, which would have dropped it)
+- Corpus: new `episode_patterns.number_dash_title` section (parser and title-extraction tests both load it) plus a `Show 2024 - Title.mkv` no-match row
+- Dry run on the real folder: all 8 episodes rename correctly
+- **Episode 8 (`Light Shop 8 - Light`):** its title is a word of the series name, which `validate_episode_title` normally rejects as a leftover show-name fragment. A `title_is_explicit` flag, set only for `number_dash` matches, skips that one check, because the dash marks where the title starts. Shortened-name fragments in other layouts (`Office.S02E03.mkv` in The Office) are still rejected; `TestShortenedSeriesNameIsNotATitle` pins that
+- **Accepted risk:** a movie-style name like `Harry Potter Part 2 - Deathly Hallows.mkv` in a TV folder parses as S01E02 and loses the movie name. Accepted because movie files in a show folder are outside the script's intended use, and the dry run shows the rename first. An existing S01E02 is not overwritten without `--force`
+
 ### Leading-Number-With-Season Pattern ✅
 - Added `PATTERN_LEADING_NUMBER_WITH_SEASON` to `parser.py` for filenames like `01. HORRIBLE_HISTORIES-S1.mp4`
 - Leading number is the episode, trailing `-S#` or `_S#` tag is the season

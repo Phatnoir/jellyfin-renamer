@@ -41,6 +41,7 @@ _EXX_CASES               = _load_corpus("episode_patterns", "e_pattern_single_se
 _ANIME_CASES             = _load_corpus("episode_patterns", "anime_fansub")
 _ANIME_FALLBACK_CASES    = _load_corpus("episode_patterns", "anime_fallback")
 _LEADING_NUMBER_CASES    = _load_corpus("episode_patterns", "leading_number_with_season")
+_NUMBER_DASH_CASES       = _load_corpus("episode_patterns", "number_dash_title")
 _NO_MATCH_CASES          = _load_corpus("episode_patterns", "no_match")
 
 _SD_WITH_YEAR            = _load_corpus("series_detection", "with_year")
@@ -155,6 +156,27 @@ class TestLeadingNumberWithSeason:
     def test_leading_number_without_season_tag_does_not_match(self):
         """A leading number with no -S# tag must not falsely match."""
         assert get_season_episode("01. Just A Show.mkv") is None
+
+
+class TestNumberDashTitle:
+    """Test "Show 1 - Title.mkv" names (bare episode number before a spaced dash)."""
+
+    @pytest.mark.parametrize(
+        "case",
+        _NUMBER_DASH_CASES,
+        ids=[c["input"] for c in _NUMBER_DASH_CASES],
+    )
+    def test_number_dash_title(self, case: dict):
+        result = get_season_episode(case["input"])
+        assert result is not None, f"Failed to parse: {case['input']}"
+        assert result.season == case["season"]
+        assert result.episode == case["episode"]
+
+    def test_nxnn_still_wins_over_number_dash(self):
+        """"Show 2x15 - Title" must keep its season from the NxNN code."""
+        result = get_season_episode("Show 2x15 - Episode Title.avi")
+        assert result is not None
+        assert (result.season, result.episode) == (2, 15)
 
 
 class TestNoMatch:

@@ -336,6 +336,7 @@ def validate_episode_title(
     season: int,
     episode: int,
     seen_titles: set[str] | None = None,
+    title_is_explicit: bool = False,
 ) -> str:
     """
     Validate and potentially reject a candidate episode title.
@@ -352,6 +353,10 @@ def validate_episode_title(
         season: Season number (for dedup tracking)
         episode: Episode number (for dedup tracking)
         seen_titles: Optional set of already-seen normalized titles
+        title_is_explicit: The filename marks where the title starts
+            ("Show 8 - Title"), so a title that happens to be a word of the
+            series name ("Light" in "Light Shop") is real, not a leftover
+            fragment of the show name
 
     Returns:
         The title if valid, empty string if rejected
@@ -379,7 +384,7 @@ def validate_episode_title(
         return ""
     if norm_series_no_year and norm_series_no_year in norm_title:
         return ""
-    if norm_title and norm_title in norm_series_no_year:
+    if norm_title and norm_title in norm_series_no_year and not title_is_explicit:
         return ""
 
     # Reject generic episode references
